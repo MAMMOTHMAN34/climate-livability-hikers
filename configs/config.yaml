@@ -1,0 +1,72 @@
+# Central config every stage reads. Anything a human might reasonably want to
+# change (years, variables, weights, baselines) lives here, not in the code.
+
+# --- Paths (relative to the repo root) ---
+paths:
+  regions: configs/regions.csv
+  raw: data/raw            # one raw pull per region straight from the API
+  interim: data/interim    # the tidy monthly panel across all regions
+  processed: data/processed # the finished livability index and climate layer
+  outputs: outputs
+  figures: figures
+
+# --- Stage 1: acquire (Open-Meteo historical, ERA5-backed) ---
+acquire:
+  # Open-Meteo archive serves ERA5 from 1940 onwards. I pull the full record so
+  # the Stage 4 climate-change layer comes almost for free from the same data.
+  start_date: "1950-01-01"
+  end_date: "2024-12-31"
+  # Daily variables I ask the API for. Everything the index needs is built from
+  # these plus daylight (astronomy) and a wildfire proxy (derived in Stage 2).
+  daily_variables:
+    - temperature_2m_max
+    - temperature_2m_min
+    - temperature_2m_mean
+    - precipitation_sum
+    - rain_sum
+    - snowfall_sum
+    - windspeed_10m_max
+    - windgusts_10m_max
+    - shortwave_radiation_sum
+  timezone: auto           # let the API localise days to each region
+  # Be a good citizen: small pause between region calls, retry on transient fail.
+  request_pause_seconds: 1.0
+  max_retries: 4
+
+# --- Stage 3: livability index (weights refined once the data is in) ---
+# Placeholder hiking-type weightings. These are a starting hypothesis, not the
+# final word; I will sanity-check them against the actual data in Stage 3.
+index:
+  factors:
+    - temperature       # comfort band around a pleasant hiking temperature
+    - temperature_variance
+    - precipitation
+    - wind
+    - daylight
+    - snow
+    - wildfire
+  hiking_types:
+    day_hike:
+      temperature: 0.20
+      temperature_variance: 0.05
+      precipitation: 0.20
+      wind: 0.15
+      daylight: 0.15
+      snow: 0.15
+      wildfire: 0.10
+    multi_week_expedition:
+      temperature: 0.15
+      temperature_variance: 0.15
+      precipitation: 0.15
+      wind: 0.15
+      daylight: 0.10
+      snow: 0.20
+      wildfire: 0.10
+
+# --- Stage 4: climate-change layer (finalised in Stage 4) ---
+# 2010 baseline vs a recent window, so we can show how the good-weather windows
+# have already shifted, before we say anything about 2040.
+climate_layer:
+  baseline_period: [1995, 2014]   # centred near 2005, a "2010 baseline"
+  recent_period: [2005, 2024]     # the most recent two decades
+  projection_year: 2040           # extrapolation only, flagged honestly in Stage 4

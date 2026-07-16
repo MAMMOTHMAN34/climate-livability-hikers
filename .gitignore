@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# Raw API pulls are large and reproducible from configs/regions.csv, so I keep
+# them out of git. The small derived panels and the finished index do get
+# committed so the repo tells the whole story without a re-download.
+data/raw/
+
+# Streamlit and editor cruft
+.streamlit/secrets.toml
+.vscode/
+.idea/

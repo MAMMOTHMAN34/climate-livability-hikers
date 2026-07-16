@@ -1,0 +1,27 @@
+region_id,name,country,latitude,longitude,elevation_m,hemisphere,typical_hike
+patagonia_paine,Torres del Paine,Chile,-51.00,-73.00,150,S,Multi-day W and O circuits
+fiordland_milford,Fiordland (Milford Track),New Zealand,-44.67,167.93,20,S,Multi-day Great Walk
+svalbard,Svalbard (Longyearbyen),Norway,78.22,15.65,10,N,Arctic day and expedition treks
+dolomites,Dolomites (Cortina),Italy,46.54,12.14,1220,N,Hut-to-hut Alta Via routes
+scottish_highlands,Cairngorms,United Kingdom,57.07,-3.67,300,N,Munro day hikes
+snowdonia,Eryri (Snowdonia),United Kingdom,53.07,-4.08,100,N,Summit day hikes
+lake_district,Lake District,United Kingdom,54.46,-3.21,80,N,Fell day walks
+iceland_highlands,Landmannalaugar,Iceland,63.98,-19.06,600,N,Laugavegur multi-day trek
+khumbu_everest,Khumbu (Namche Bazaar),Nepal,27.80,86.71,3440,N,Everest Base Camp trek
+swiss_alps_zermatt,Zermatt,Switzerland,46.02,7.75,1620,N,High alpine day and hut hikes
+sierra_nevada_ca,Sierra Nevada (Mount Whitney),United States,36.58,-118.29,2550,N,John Muir Trail sections
+colorado_rockies,Maroon Bells (Aspen),United States,39.10,-106.94,2900,N,Fourteener day hikes
+cascades_rainier,Mount Rainier,United States,46.85,-121.76,1650,N,Wonderland Trail sections
+smoky_mountains,Great Smoky Mountains,United States,35.65,-83.50,900,N,Appalachian day and section hikes
+pyrenees_gavarnie,Pyrenees (Gavarnie),France,42.68,0.16,1370,N,GR10 and GR11 sections
+jotunheimen,Jotunheimen,Norway,61.60,8.30,1000,N,Besseggen and multi-day treks
+japan_alps_kamikochi,Japanese Alps (Kamikochi),Japan,36.25,137.63,1500,N,Kamikochi to Yari treks
+tasmania_cradle,Cradle Mountain,Australia,-41.68,145.95,900,S,Overland Track multi-day
+atlas_toubkal,High Atlas (Toubkal),Morocco,31.06,-7.92,2300,N,Toubkal summit trek
+drakensberg,Drakensberg,South Africa,-29.47,29.28,2000,S,Escarpment multi-day hikes
+canadian_rockies_banff,Banff,Canada,51.30,-115.90,1600,N,Larch Valley and Skoki day hikes
+cordillera_blanca,Cordillera Blanca (Huaraz),Peru,-9.10,-77.60,3050,S,Santa Cruz multi-day trek
+corsica_gr20,Corsica (GR20),France,42.20,9.00,1200,N,GR20 multi-week traverse
+kilimanjaro,Kilimanjaro,Tanzania,-3.07,37.35,1900,S,Multi-day summit trek
+mont_blanc_chamonix,Mont Blanc (Chamonix),France,45.92,6.87,1035,N,Tour du Mont Blanc
+tatra_mountains,Tatra Mountains (Zakopane),Poland,49.23,20.00,850,N,Rysy and ridge day hikes

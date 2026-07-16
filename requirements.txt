@@ -1,0 +1,24 @@
+# I keep this lean and want to understand why every package is here.
+# Grouped by pipeline stage; only Stage 0 and 1 are needed to run today.
+
+# --- Stage 0 and 1: config plus acquire (Open-Meteo historical, ERA5-backed) ---
+requests>=2.31        # plain HTTP calls to the Open-Meteo archive API, no key
+PyYAML>=6.0           # read the central configs/config.yaml every stage shares
+pandas>=2.1           # the tidy per-region, per-month panel everything joins on
+pyarrow>=14.0         # Parquet engine: typed, compact interim/processed files
+tqdm>=4.66            # progress bars while pulling 26 regions
+
+# --- Stage 2: derive (daylight, wildfire proxy, monthly aggregation) ---
+numpy>=1.26           # array maths for daylight geometry and the wildfire proxy
+astral>=3.2           # sunrise/sunset so daylight hours are exact, not approximate
+
+# --- Stage 3: livability index (normalise and weight the factors) ---
+scikit-learn>=1.4     # scaling and normalisation of each factor onto a 0 to 1 scale
+
+# --- Stage 4: climate-change layer (trend estimation) ---
+scipy>=1.11           # linear trend and confidence intervals on the monthly series
+
+# --- Stage 5: dashboard plus visualisation ---
+matplotlib>=3.8       # static figures for the README and the write-up
+plotly>=5.20          # interactive heatmaps and arcs inside the dashboard
+streamlit>=1.33       # the interactive region-explorer front end
