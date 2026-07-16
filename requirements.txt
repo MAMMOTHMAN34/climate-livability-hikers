@@ -9,8 +9,9 @@ pyarrow>=14.0         # Parquet engine: typed, compact interim/processed files
 tqdm>=4.66            # progress bars while pulling 26 regions
 
 # --- Stage 2: derive (daylight, wildfire proxy, monthly aggregation) ---
-numpy>=1.26           # array maths for daylight geometry and the wildfire proxy
-astral>=3.2           # sunrise/sunset so daylight hours are exact, not approximate
+numpy>=1.26           # daylight solar geometry and the wildfire proxy maths
+# NOTE: daylight hours are computed analytically from latitude and day-of-year
+# (handles polar day/night at Svalbard cleanly), so no sunrise/sunset library.
 
 # --- Stage 3: livability index (normalise and weight the factors) ---
 scikit-learn>=1.4     # scaling and normalisation of each factor onto a 0 to 1 scale
