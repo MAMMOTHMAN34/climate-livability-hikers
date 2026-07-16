@@ -12,26 +12,29 @@ paths:
 
 # --- Stage 1: acquire (Open-Meteo historical, ERA5-backed) ---
 acquire:
-  # Open-Meteo archive serves ERA5 from 1940 onwards. I pull the full record so
-  # the Stage 4 climate-change layer comes almost for free from the same data.
-  start_date: "1950-01-01"
+  # 1995 to 2024 is the standard 30-year climate-normal window (WMO convention),
+  # which gives a solid climatology and a defensible trend. It also matters
+  # practically: Open-Meteo's free tier weights each call by (days x variables),
+  # and 46 years of daily data across 26 regions simply does not fit the free
+  # daily budget. A 30-year, five-variable pull does, paced over a couple of hours.
+  start_date: "1995-01-01"
   end_date: "2024-12-31"
-  # Daily variables I ask the API for. Everything the index needs is built from
-  # these plus daylight (astronomy) and a wildfire proxy (derived in Stage 2).
+  # Five lean variables. I derive daily mean temperature from max/min rather than
+  # asking for it, and I drop radiation, both to keep each call under budget.
+  # Everything the index needs is built from these plus daylight (astronomy) and
+  # a wildfire proxy (derived in Stage 2).
   daily_variables:
     - temperature_2m_max
     - temperature_2m_min
-    - temperature_2m_mean
     - precipitation_sum
-    - rain_sum
     - snowfall_sum
     - windspeed_10m_max
-    - windgusts_10m_max
-    - shortwave_radiation_sum
   timezone: auto           # let the API localise days to each region
-  # Be a good citizen: small pause between region calls, retry on transient fail.
-  request_pause_seconds: 1.0
-  max_retries: 4
+  # Pacing and back-off. On a minutely limit I cool down; on an hourly limit I
+  # wait for the next hour; on a daily limit I stop cleanly and resume later.
+  request_pause_seconds: 8.0
+  max_retries: 8
+  rate_limit_cooldown_seconds: 60
 
 # --- Stage 3: livability index (weights refined once the data is in) ---
 # Placeholder hiking-type weightings. These are a starting hypothesis, not the
