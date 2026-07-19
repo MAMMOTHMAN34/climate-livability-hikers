@@ -30,6 +30,15 @@ acquire:
     - snowfall_sum
     - windspeed_10m_max
   timezone: auto           # let the API localise days to each region
+  # Pin the reanalysis model explicitly. This matters more than it looks: left to
+  # its default the archive serves a BLEND that switches to a higher-resolution
+  # model around 2017, which put a step change in the record. At Khumbu that
+  # tripled annual rainfall overnight (1,632mm in 2016 to 4,328mm in 2017) and it
+  # hit 10 of 26 regions, inflating precipitation on steep windward slopes and
+  # cutting it in sheltered valleys, the tell-tale signature of a resolution
+  # change rather than weather. Pinning era5 gives one homogeneous source across
+  # the whole 30 years, which is essential for any trend claim.
+  model: era5
   # Pacing and back-off. On a minutely limit I cool down; on an hourly limit I
   # wait for the next hour; on a daily limit I stop cleanly and resume later.
   request_pause_seconds: 8.0
@@ -91,10 +100,16 @@ index:
       daylight: 0.08
       wildfire: 0.04
 
-# --- Stage 4: climate-change layer (finalised in Stage 4) ---
-# 2010 baseline vs a recent window, so we can show how the good-weather windows
-# have already shifted, before we say anything about 2040.
+# --- Stage 4: climate-change layer ---
+# I split the 30-year record into two clean, non-overlapping 15-year halves and
+# ask what has ALREADY changed between them. Deliberately no 2040 number: we hold
+# ERA5 observations, not a climate model, and extrapolating a 30-year trend to
+# 2040 would dress a straight line up as a projection. Real projections need
+# CMIP6 ensembles under emissions scenarios. Measuring the shift that has already
+# happened is both defensible and, as it turns out, striking on its own.
 climate_layer:
-  baseline_period: [1995, 2014]   # centred near 2005, a "2010 baseline"
-  recent_period: [2005, 2024]     # the most recent two decades
-  projection_year: 2040           # extrapolation only, flagged honestly in Stage 4
+  early_period: [1995, 2009]
+  late_period: [2010, 2024]
+  # A month counts as part of the walking season if it scores at least this.
+  season_threshold: 0.70
+  significance_level: 0.05

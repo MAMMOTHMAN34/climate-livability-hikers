@@ -55,6 +55,9 @@ def fetch_region(lat: float, lon: float, cfg: dict) -> dict:
         "end_date": acq["end_date"],
         "daily": ",".join(acq["daily_variables"]),
         "timezone": acq["timezone"],
+        # Without this the archive blends models and puts a 2017 step in the
+        # record. See the note in configs/config.yaml.
+        "models": acq["model"],
     }
 
     cooldown = acq.get("rate_limit_cooldown_seconds", 60)
