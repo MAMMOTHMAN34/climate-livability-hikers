@@ -1,0 +1,27 @@
+region_id,expected_months,contested,rationale,is_contested,name,predicted_month,livability_mean,hit,window_width,chance
+patagonia_paine,12|1|2,no,Austral summer; the W and O circuits run peak season December to February,False,Torres del Paine,2,0.6750073290097843,True,3,0.25
+fiordland_milford,12|1|2,no,Great Walk booking season peaks over the austral summer,False,Fiordland (Milford Track),2,0.7889918245065022,True,3,0.25
+svalbard,7|8,no,Brief Arctic summer once the snow has gone and before it returns,False,Svalbard (Longyearbyen),7,0.8244711433425426,True,2,0.16666666666666666
+dolomites,7|8|9,no,Alta Via hut season; huts open roughly late June to late September,False,Dolomites (Cortina),9,0.8044809195281653,True,3,0.25
+scottish_highlands,5|6|7|8|9,no,UK summer half-year; long days and snow-free Munro ground,False,Cairngorms,7,0.7404868651231991,True,5,0.4166666666666667
+snowdonia,5|6|7|8|9,no,UK summer half-year,False,Eryri (Snowdonia),7,0.7672354007167719,True,5,0.4166666666666667
+lake_district,5|6|7|8|9,no,UK summer half-year,False,Lake District,6,0.7759273303763039,True,5,0.4166666666666667
+iceland_highlands,7|8,no,Laugavegur season; the highland routes and huts open only midsummer,False,Landmannalaugar,7,0.7581576168419424,True,2,0.16666666666666666
+khumbu_everest,4|5|10|11,no,"Pre-monsoon spring and post-monsoon autumn, the two classic Everest Base Camp windows",False,Khumbu (Namche Bazaar),10,0.7916985948745037,True,4,0.3333333333333333
+swiss_alps_zermatt,7|8|9,no,High alpine summer once the high paths clear,False,Zermatt,9,0.8102804865853841,True,3,0.25
+sierra_nevada_ca,7|8|9,no,John Muir Trail season after the snowpack melts out,False,Sierra Nevada (Mount Whitney),8,0.835756747601282,True,3,0.25
+colorado_rockies,7|8|9,no,Fourteener summer season between snowmelt and first snows,False,Maroon Bells (Aspen),8,0.799713005288681,True,3,0.25
+cascades_rainier,7|8|9,no,Wonderland Trail season; the Cascades dry out late,False,Mount Rainier,7,0.6217982495442952,True,3,0.25
+smoky_mountains,4|5|6|9|10,no,"Spring and autumn, avoiding the humid Appalachian midsummer",False,Great Smoky Mountains,10,0.7901567235089897,True,5,0.4166666666666667
+pyrenees_gavarnie,7|8|9,no,GR10 and GR11 high-route season,False,Pyrenees (Gavarnie),7,0.818307194676491,True,3,0.25
+jotunheimen,7|8,no,Norwegian high-mountain season; huts and routes open midsummer,False,Jotunheimen,7,0.7113062154000733,True,2,0.16666666666666666
+japan_alps_kamikochi,7|8|9|10,no,Japanese alpine season through to the autumn colours,False,Japanese Alps (Kamikochi),5,0.7868134213096989,False,4,0.3333333333333333
+tasmania_cradle,12|1|2,no,Overland Track peak booking season over the austral summer,False,Cradle Mountain,2,0.7993507278892551,True,3,0.25
+atlas_toubkal,4|5|6|9|10,no,"Spring and autumn shoulders, avoiding both summer heat and winter snow",False,High Atlas (Toubkal),6,0.8112254239994844,True,5,0.4166666666666667
+drakensberg,3|4|5|9|10,yes,"Contested. Autumn and spring shoulders are often recommended to dodge the summer thunderstorms; but summer is warm and widely walked, so this is a genuine warm-wet versus cold-dry judgement rather than a settled answer",True,Drakensberg,2,0.7846950350843032,False,5,0.4166666666666667
+canadian_rockies_banff,7|8|9,no,Rockies summer between snowmelt and the first autumn snows,False,Banff,8,0.8114125786626062,True,3,0.25
+cordillera_blanca,6|7|8,no,Andean dry season; the Santa Cruz trek runs in the dry winter months,False,Cordillera Blanca (Huaraz),7,0.5945841904849487,True,3,0.25
+corsica_gr20,6|7|8|9,no,GR20 season; the route is generally walked between June and September,False,Corsica (GR20),6,0.8389966184053929,True,4,0.3333333333333333
+kilimanjaro,1|2|7|8|9,no,The two dry seasons either side of the long and short rains,False,Kilimanjaro,7,0.5285780320925165,True,5,0.4166666666666667
+mont_blanc_chamonix,7|8|9,no,Tour du Mont Blanc season while the cols and refuges are open,False,Mont Blanc (Chamonix),9,0.8080883530823916,True,3,0.25
+tatra_mountains,7|8|9,no,High Tatra summer ridge season,False,Tatra Mountains (Zakopane),8,0.8027191211903995,True,3,0.25
