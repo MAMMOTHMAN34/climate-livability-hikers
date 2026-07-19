@@ -40,6 +40,25 @@ acquire:
 # Placeholder hiking-type weightings. These are a starting hypothesis, not the
 # final word; I will sanity-check them against the actual data in Stage 3.
 index:
+  # Temperature is the one factor that is not "more is better" or "less is
+  # better": it has an ideal band, and both freezing and baking are bad. So it
+  # gets a flat-topped curve, scoring 1.0 across the comfortable band and falling
+  # away smoothly on each side. These are daily MEAN temperatures, so daytime
+  # highs run roughly 5 to 8C warmer than the band below.
+  temperature_comfort:
+    ideal_low: 10.0     # below this it starts getting too cold to be pleasant
+    ideal_high: 18.0    # above this it starts getting too hot to walk uphill
+    cold_scale: 8.0     # how fast the score decays below ideal_low (degrees C)
+    heat_scale: 6.0     # heat bites slightly faster than cold, hence the smaller scale
+  # Beyond about 14 hours there is already ample daylight for any day's walking,
+  # so the daylight score saturates rather than rewarding polar summer endlessly.
+  daylight_saturation_hours: 14.0
+  # Clip to these percentiles before scaling, so one freak month cannot squash
+  # the whole scale for everyone else.
+  normalise_percentiles: [1, 99]
+  # Percentile band reported around the mean, from the 30 years of real
+  # year-to-year variation.
+  uncertainty_percentiles: [10, 90]
   factors:
     - temperature       # comfort band around a pleasant hiking temperature
     - temperature_variance
@@ -48,23 +67,29 @@ index:
     - daylight
     - snow
     - wildfire
+  # The two profiles solve genuinely different problems, and the weights should
+  # say so. A day hiker picks their day, so what matters is whether a typical day
+  # is pleasant; they can simply stay home when it looks grim, which is why
+  # variability and snow barely register. An expedition is committed for weeks
+  # and cannot dodge anything, so reliability, snow underfoot and exposure to
+  # wind dominate, and the comfort of any single day matters much less.
   hiking_types:
     day_hike:
-      temperature: 0.20
-      temperature_variance: 0.05
-      precipitation: 0.20
-      wind: 0.15
+      temperature: 0.30
+      precipitation: 0.25
       daylight: 0.15
-      snow: 0.15
-      wildfire: 0.10
+      wildfire: 0.15
+      wind: 0.10
+      temperature_variance: 0.03
+      snow: 0.02
     multi_week_expedition:
-      temperature: 0.15
-      temperature_variance: 0.15
-      precipitation: 0.15
-      wind: 0.15
-      daylight: 0.10
-      snow: 0.20
-      wildfire: 0.10
+      snow: 0.22
+      temperature_variance: 0.20
+      wind: 0.18
+      precipitation: 0.16
+      temperature: 0.12
+      daylight: 0.08
+      wildfire: 0.04
 
 # --- Stage 4: climate-change layer (finalised in Stage 4) ---
 # 2010 baseline vs a recent window, so we can show how the good-weather windows
