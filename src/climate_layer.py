@@ -2,8 +2,9 @@
 
 I split the 30-year record into two non-overlapping halves, 1995 to 2009 and
 2010 to 2024, and measure how each region's hiking conditions differ between
-them. I hold ERA5 observations and extrapolate a 30-year trend to 2040,
-which would present a straight line as a projection.
+them. There is deliberately no 2040 figure here. I hold ERA5 observations rather
+than a climate model, and extrapolating a 30-year trend to 2040 would present a
+straight line as a projection.
 
 Three things are measured per region and hiking type:
 
