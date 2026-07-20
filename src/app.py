@@ -30,6 +30,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.build_index import score_factors  # noqa: E402
+from src.custom_hike import analyse, geocode  # noqa: E402
 from src.utils import load_config, resolve_path  # noqa: E402
 
 MONTHS = {1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
@@ -152,6 +153,102 @@ def global_view(index, hiking_type, use_relative):
                "at the bottom are six months out of phase with those at the top.")
 
 
+@st.cache_data(show_spinner=False)
+def _lookup(query: str):
+    return geocode(query, count=5)
+
+
+@st.cache_data(show_spinner=False)
+def _analyse(lat: float, lon: float, label: str, elevation):
+    """Cached so repeating a search costs no API budget at all."""
+    return analyse(lat, lon, label=label, elevation=elevation)
+
+
+def custom_hike_tab(index, hiking_type, use_relative):
+    st.subheader("Score your own hike")
+    st.caption("Any coordinate on Earth, scored on exactly the same scale as the "
+               "26 built-in regions. Each new lookup pulls 30 years of daily "
+               "ERA5, so allow up to a minute; repeats are cached.")
+
+    query = st.text_input("Place name, or 'latitude,longitude'",
+                          placeholder="e.g. Zermatt   or   56.7969,-5.0036")
+    if not query:
+        st.info("Tip: mountains are often missing from the place-name search, "
+                "which indexes populated places. If your peak does not appear, "
+                "paste its coordinates instead.")
+        return
+
+    lat = lon = None
+    label, elevation = query, None
+    if "," in query and all(p.strip().replace(".", "").replace("-", "").isdigit()
+                            for p in query.split(",", 1)):
+        lat, lon = (float(x) for x in query.split(",", 1))
+        label = f"{lat:.3f}, {lon:.3f}"
+    else:
+        try:
+            hits = _lookup(query)
+        except Exception as exc:  # network issues should not blank the page
+            st.error(f"Place lookup failed: {exc}")
+            return
+        if not hits:
+            st.warning(f"No place found matching '{query}'. Try coordinates instead.")
+            return
+        options = {
+            ", ".join(x for x in [h.get("name"), h.get("admin1"), h.get("country")] if x)
+            + f"  ({h['latitude']:.2f}, {h['longitude']:.2f}"
+            + (f", {h['elevation']:.0f}m)" if h.get("elevation") is not None else ")"): h
+            for h in hits
+        }
+        chosen = st.selectbox(f"{len(hits)} match(es), pick one", list(options))
+        h = options[chosen]
+        lat, lon, elevation = h["latitude"], h["longitude"], h.get("elevation")
+        label = ", ".join(x for x in [h.get("name"), h.get("country")] if x)
+
+    if not st.button(f"Analyse {label}", type="primary"):
+        return
+
+    with st.spinner("Fetching 30 years of daily ERA5..."):
+        try:
+            summary = _analyse(lat, lon, label, elevation)
+        except Exception as exc:
+            st.error(f"Could not fetch that location: {exc}\n\nThis is usually "
+                     "the free API's daily budget being spent. Try again later.")
+            return
+
+    sub = summary[summary["hiking_type"] == hiking_type].sort_values("month")
+    value_col = "livability_relative" if use_relative else "livability_mean"
+    best = sub.loc[sub[value_col].idxmax()]
+
+    c1, c2 = st.columns(2)
+    c1.metric("Best month", MONTHS[int(best["month"])])
+    c2.metric("Score", f"{best[value_col]:.2f}")
+
+    fig = go.Figure()
+    if not use_relative:
+        fig.add_trace(go.Scatter(
+            x=[MONTHS[m] for m in sub["month"]] + [MONTHS[m] for m in sub["month"][::-1]],
+            y=list(sub["livability_high"]) + list(sub["livability_low"][::-1]),
+            fill="toself", fillcolor="rgba(214,39,40,0.18)",
+            line=dict(color="rgba(255,255,255,0)"), hoverinfo="skip",
+            name="10th-90th percentile"))
+    fig.add_trace(go.Scatter(x=[MONTHS[m] for m in sub["month"]], y=sub[value_col],
+                             mode="lines+markers", line=dict(width=3, color="#d62728"),
+                             name=label))
+    # Median of the built-in regions, so a custom result has something to sit against.
+    ref = index[index["hiking_type"] == hiking_type].groupby("month")[value_col].median()
+    fig.add_trace(go.Scatter(x=[MONTHS[m] for m in ref.index], y=ref.values,
+                             mode="lines", line=dict(width=2, dash="dot", color="grey"),
+                             name="Median of the 26 regions"))
+    fig.update_layout(height=400, margin=dict(t=10, b=10),
+                      yaxis_title="Relative livability" if use_relative
+                      else "Livability (0 to 1)")
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption("Note: this scores the exact coordinate given, which for a "
+               "mountain is usually the trailhead rather than the route. A "
+               "valley floor clears of snow well before the high paths do.")
+
+
 def main():
     st.set_page_config(page_title="Climate Livability Index for Hikers",
                        layout="wide")
@@ -180,14 +277,16 @@ def main():
         st.caption(f"Mean {drivers['temp_mean_change'].mean():+.2f}C, comparing "
                    "2010-2024 with 1995-2009.")
 
-    tab1, tab2, tab3 = st.tabs(["When should I go?", "Where should I go?",
-                                "Every region"])
+    tab1, tab2, tab3, tab4 = st.tabs(["When should I go?", "Where should I go?",
+                                      "Every region", "Your own hike"])
     with tab1:
         region_explorer(index, shift, drivers, factors, hiking_type, use_relative)
     with tab2:
         trip_planner(index, hiking_type, use_relative)
     with tab3:
         global_view(index, hiking_type, use_relative)
+    with tab4:
+        custom_hike_tab(index, hiking_type, use_relative)
 
 
 main()

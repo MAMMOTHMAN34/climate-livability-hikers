@@ -23,6 +23,8 @@ Run it:
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -49,34 +51,72 @@ def temperature_score(temp: pd.Series, cfg: dict) -> pd.Series:
     return score
 
 
-def _normalise(series: pd.Series, cfg: dict, higher_is_better: bool) -> pd.Series:
-    """Scale a factor onto 0 to 1 globally, robust to freak outliers.
+def _raw_factor_series(df: pd.DataFrame) -> dict:
+    """The raw (un-normalised) series behind each scaled factor.
 
-    I clip to the configured percentiles before scaling so that a single
-    extraordinary month (a freak storm, say) cannot compress everyone else into
-    a narrow band at the bottom of the scale.
+    Kept in one place so fitting the bounds and applying them cannot drift apart.
+    """
+    return {
+        "temperature_variance": df["temp_std"],
+        "wet_days": df["wet_days"],
+        "log_rain": np.log1p(df["precip_total"]),
+        "wind": df["wind_mean"],
+        "snow": df["snow_days"],
+        "wildfire": df["wildfire_proxy"],
+    }
+
+
+def fit_bounds(df: pd.DataFrame, cfg: dict) -> dict:
+    """Fit the percentile bounds used to scale every factor.
+
+    These are deliberately saved to disk. Scoring a brand-new location (a user's
+    own hike, say) has to reuse the bounds fitted on the reference panel; if it
+    recomputed them from that one location's data, every place would score about
+    the same and nothing would be comparable to anything.
     """
     lo_pct, hi_pct = cfg["index"]["normalise_percentiles"]
-    lo, hi = np.percentile(series.dropna(), [lo_pct, hi_pct])
+    bounds = {}
+    for name, series in _raw_factor_series(df).items():
+        lo, hi = np.percentile(series.dropna(), [lo_pct, hi_pct])
+        bounds[name] = [float(lo), float(hi)]
+    return bounds
+
+
+def _apply_bounds(series: pd.Series, bounds: list, higher_is_better: bool) -> pd.Series:
+    """Scale a factor onto 0 to 1 using already-fitted bounds.
+
+    Clipping to the fitted percentiles means one freak month cannot compress
+    everyone else into a narrow band, and an out-of-sample location simply
+    saturates at 0 or 1 rather than distorting the scale.
+    """
+    lo, hi = bounds
     if hi == lo:  # degenerate, everything identical
         return pd.Series(0.5, index=series.index)
     scaled = ((series.clip(lo, hi) - lo) / (hi - lo)).clip(0.0, 1.0)
     return scaled if higher_is_better else 1.0 - scaled
 
 
-def score_factors(panel: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+def score_factors(panel: pd.DataFrame, cfg: dict,
+                  bounds: dict | None = None) -> pd.DataFrame:
     """Add a 0 to 1 score column for each of the seven factors.
 
     In every case 1.0 means "good for hiking", so the weighted sum is readable
     without having to remember which way round any individual factor runs.
+
+    Pass `bounds` to score against previously fitted scaling (needed for any
+    location outside the reference panel); leave it None to fit on this data.
     """
     df = panel.copy()
+    if bounds is None:
+        bounds = fit_bounds(df, cfg)
+    raw = _raw_factor_series(df)
 
     # Temperature: peaked comfort curve, not a simple stretch.
     df["temperature_score"] = temperature_score(df["temp_mean"], cfg)
 
     # Steady weather beats swingy weather, so less within-month variation scores better.
-    df["temperature_variance_score"] = _normalise(df["temp_std"], cfg, higher_is_better=False)
+    df["temperature_variance_score"] = _apply_bounds(
+        raw["temperature_variance"], bounds["temperature_variance"], False)
 
     # Rain needs more care than the rest. Scoring raw monthly totals on a linear
     # global scale badly under-penalises moderately wet places, because the scale
@@ -87,13 +127,13 @@ def score_factors(panel: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     #     ruins a walk, namely how many days it rains on you rather than the depth.
     #   - log rainfall: rainfall is roughly log-normal, so logging it stops the
     #     extreme tail from compressing everyone else into the top of the scale.
-    wet_day_score = _normalise(df["wet_days"], cfg, higher_is_better=False)
-    log_rain_score = _normalise(np.log1p(df["precip_total"]), cfg, higher_is_better=False)
+    wet_day_score = _apply_bounds(raw["wet_days"], bounds["wet_days"], False)
+    log_rain_score = _apply_bounds(raw["log_rain"], bounds["log_rain"], False)
     df["precipitation_score"] = 0.5 * wet_day_score + 0.5 * log_rain_score
 
-    df["wind_score"] = _normalise(df["wind_mean"], cfg, higher_is_better=False)
-    df["snow_score"] = _normalise(df["snow_days"], cfg, higher_is_better=False)
-    df["wildfire_score"] = _normalise(df["wildfire_proxy"], cfg, higher_is_better=False)
+    df["wind_score"] = _apply_bounds(raw["wind"], bounds["wind"], False)
+    df["snow_score"] = _apply_bounds(raw["snow"], bounds["snow"], False)
+    df["wildfire_score"] = _apply_bounds(raw["wildfire"], bounds["wildfire"], False)
 
     # Daylight helps until you have plenty of it, then stops mattering. Saturating
     # avoids handing the Arctic summer an unbeatable advantage it has not earned.
@@ -156,10 +196,15 @@ def build() -> pd.DataFrame:
     interim = resolve_path(cfg, "interim")
     panel = pd.read_parquet(interim / "monthly_panel.parquet")
 
-    scored = combine(score_factors(panel, cfg), cfg)
+    # Fit the scaling on the reference panel and keep it, so a location outside
+    # the panel can be scored on exactly the same yardstick later.
+    bounds = fit_bounds(panel, cfg)
+    scored = combine(score_factors(panel, cfg, bounds=bounds), cfg)
     summary = summarise(scored, cfg)
 
     processed = resolve_path(cfg, "processed")
+    with open(processed / "normalisation.json", "w", encoding="utf-8") as f:
+        json.dump(bounds, f, indent=2)
     summary.to_parquet(processed / "livability_index.parquet", index=False)
 
     outputs = resolve_path(cfg, "outputs")
