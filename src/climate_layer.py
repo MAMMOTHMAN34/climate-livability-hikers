@@ -58,6 +58,48 @@ def benjamini_hochberg(pvals: np.ndarray, alpha: float) -> np.ndarray:
     return keep
 
 
+def driver_shifts(cfg: dict) -> pd.DataFrame:
+    """Per-region change in the underlying climate variables themselves.
+
+    This exists because the headline composite can hide real movement. Warming
+    pushes a cold region TOWARDS the comfort band and a warm one away from it,
+    so a genuine climate signal can net out to almost nothing in the livability
+    score. Reporting "no significant change in livability" without also
+    reporting that most regions warmed significantly would be a half-truth, so
+    the drivers are tested and reported alongside the index.
+    """
+    panel = pd.read_parquet(resolve_path(cfg, "interim") / "monthly_panel.parquet")
+    early = cfg["climate_layer"]["early_period"]
+    late = cfg["climate_layer"]["late_period"]
+    alpha = cfg["climate_layer"]["significance_level"]
+
+    annual = panel.groupby(["region_id", "name", "year"], as_index=False).agg(
+        temp_mean=("temp_mean", "mean"),
+        snow_days=("snow_days", "sum"),
+        precip_total=("precip_total", "sum"),
+    )
+
+    variables = ("temp_mean", "snow_days", "precip_total")
+    rows = []
+    for (rid, name), g in annual.groupby(["region_id", "name"]):
+        e = g[(g["year"] >= early[0]) & (g["year"] <= early[1])]
+        l = g[(g["year"] >= late[0]) & (g["year"] <= late[1])]
+        row = {"region_id": rid, "name": name}
+        for var in variables:
+            _, p_val = stats.ttest_ind(l[var], e[var], equal_var=False)
+            row[f"{var}_change"] = l[var].mean() - e[var].mean()
+            row[f"{var}_p"] = p_val
+        rows.append(row)
+
+    drivers = pd.DataFrame(rows)
+    # Correct each variable's family of tests separately: one question asked of
+    # 26 regions is one family, and pooling all three would be too conservative.
+    for var in variables:
+        drivers[f"{var}_significant"] = benjamini_hochberg(
+            drivers[f"{var}_p"].to_numpy(), alpha)
+    return drivers
+
+
 def per_year_scores() -> pd.DataFrame:
     """Rebuild the index at per-region-year-month resolution.
 
@@ -155,7 +197,33 @@ def build() -> pd.DataFrame:
         star = "*" if r["significant"] else " "
         print(f" {star} {r['name'][:30]:32s} {r['annual_change']:+.4f}  "
               f"season {r['season_months_early']} -> {r['season_months_late']} months")
+    # The drivers underneath the composite, which is where the real signal lives.
+    drivers = driver_shifts(cfg)
+    drivers.to_csv(outputs / "driver_shifts.csv", index=False)
+    drivers.to_parquet(processed / "driver_shifts.parquet", index=False)
+
+    n_warm = int(drivers["temp_mean_significant"].sum())
+    n_snow = int(drivers["snow_days_significant"].sum())
+    n_rain = int(drivers["precip_total_significant"].sum())
+    n_reg = len(drivers)
+    print("\nUnderlying climate drivers (the composite can mask these):")
+    print(f"  Significant warming:        {n_warm}/{n_reg} regions, "
+          f"mean {drivers['temp_mean_change'].mean():+.2f}C")
+    print(f"  Significant snow-day change:{n_snow:>3}/{n_reg}")
+    print(f"  Significant rainfall change:{n_rain:>3}/{n_reg}")
+    top = drivers.sort_values("temp_mean_change", ascending=False).head(5)
+    print("  Fastest warming:")
+    for _, r in top.iterrows():
+        star = "*" if r["temp_mean_significant"] else " "
+        print(f"   {star} {r['name'][:30]:32s} {r['temp_mean_change']:+.2f}C, "
+              f"snow days {r['snow_days_change']:+.1f}")
+    if n_warm and not shift["significant"].any():
+        print("\n  Note: livability shows no significant change while the climate"
+              "\n  demonstrably warmed. Warming moves cold regions toward the"
+              "\n  comfort band and warm ones away, so the composite nets out.")
+
     print(f"\nSaved to {processed / 'climate_shift.parquet'}")
+    print(f"Saved drivers to {outputs / 'driver_shifts.csv'}")
     return shift
 
 
