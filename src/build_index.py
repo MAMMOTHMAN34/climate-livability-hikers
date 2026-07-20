@@ -128,6 +128,18 @@ def summarise(scored: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         livability_low=lambda s: np.percentile(s, lo_pct),
         livability_high=lambda s: np.percentile(s, hi_pct),
     ).reset_index()
+
+    # A second, within-region view. The absolute score answers "how good is this
+    # region-month compared with everywhere else", which is what makes regions
+    # comparable. But it hides seasonality wherever the absolute range is narrow:
+    # the Cordillera Blanca spans only 0.10 across the year, so its very real
+    # wet/dry season is invisible on the global scale even though it is exactly
+    # what a hiker needs to see. Rescaling each region onto its own 0 to 1 range
+    # answers the different question "when is this place at its best".
+    summary["livability_relative"] = summary.groupby(
+        ["region_id", "hiking_type"])["livability_mean"].transform(
+        lambda s: (s - s.min()) / (s.max() - s.min()) if s.max() > s.min()
+        else pd.Series(1.0, index=s.index))
     return summary
 
 

@@ -129,6 +129,20 @@ def summarise_period(scored: pd.DataFrame, years: list[int], cfg: dict,
         ["region_id", "hiking_type"], as_index=False).size().rename(
         columns={"size": f"season_months_{label}"})
 
+    # The same count on each region's own scale. Without this, any region that
+    # never clears the absolute bar reports a season of zero months, which says
+    # nothing useful about when to actually go there.
+    rel_threshold = cfg["climate_layer"]["relative_season_threshold"]
+    monthly = monthly.copy()
+    monthly["relative"] = monthly.groupby(
+        ["region_id", "hiking_type"])["livability"].transform(
+        lambda s: (s - s.min()) / (s.max() - s.min()) if s.max() > s.min()
+        else pd.Series(1.0, index=s.index))
+    season_rel = monthly[monthly["relative"] >= rel_threshold].groupby(
+        ["region_id", "hiking_type"], as_index=False).size().rename(
+        columns={"size": f"season_rel_months_{label}"})
+    season = season.merge(season_rel, on=["region_id", "hiking_type"], how="outer")
+
     # Annual means, one value per year, which is what the t-test consumes.
     annual = sub.groupby(["region_id", "hiking_type", "year"],
                          as_index=False)["livability"].mean()
@@ -166,10 +180,13 @@ def build() -> pd.DataFrame:
     for extra in (peak_e, peak_l, season_e, season_l):
         shift = shift.merge(extra, on=["region_id", "hiking_type"], how="left")
     # A region that never clears the threshold has no season, not a missing value.
-    for col in ("season_months_early", "season_months_late"):
+    for col in ("season_months_early", "season_months_late",
+                "season_rel_months_early", "season_rel_months_late"):
         shift[col] = shift[col].fillna(0).astype(int)
 
     shift["season_change"] = shift["season_months_late"] - shift["season_months_early"]
+    shift["season_rel_change"] = (shift["season_rel_months_late"]
+                                  - shift["season_rel_months_early"])
     shift["peak_shift_months"] = shift["peak_month_late"] - shift["peak_month_early"]
     # Wrap December-to-January moves so a one-month shift never reads as eleven.
     shift["peak_shift_months"] = ((shift["peak_shift_months"] + 5) % 12) - 5

@@ -110,6 +110,14 @@ index:
 climate_layer:
   early_period: [1995, 2009]
   late_period: [2010, 2024]
-  # A month counts as part of the walking season if it scores at least this.
+  # Two definitions of "in season", because one alone is misleading.
+  # Absolute: the month clears this score outright, so seasons are comparable
+  # between regions. The catch is that a region which never scores highly in
+  # absolute terms (Kilimanjaro peaks at 0.53) reports a season of zero months,
+  # which is plainly wrong as a description of a place people hike all year.
   season_threshold: 0.70
+  # Relative: the month scores at least this on the region's OWN 0-to-1 range,
+  # so every region has a season and the question becomes "when is this place at
+  # its best", which is what a hiker choosing dates actually wants to know.
+  relative_season_threshold: 0.70
   significance_level: 0.05
